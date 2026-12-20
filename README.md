@@ -12,6 +12,18 @@ is included under the MIT license. See [the changes and usage guide](ASSEMBLY_OR
 for the complete feature summary, testing instructions, and photo/screenshot
 placeholders. These are community additions, not an official upstream release.
 
+## Component Tray
+
+![Component tray model](docs/images/KiTrayiBOM3.jpg)
+
+## Compact Organizer
+
+![Compact organizer](docs/images/KiTrayiBOM1.jpg)
+
+## Large Organizer
+
+![Large organizer](docs/images/KiTrayiBOM2.jpg)
+
 ## Supports EasyEDA, Eagle, Fusion360 and Allegro PCB designer
 
 ![icon](https://i.imgur.com/js4kDOn.png)
@@ -38,9 +50,14 @@ and can be packaged with documentation of your project or hosted anywhere on the
 
 [A demo is worth a thousand words.](https://openscopeproject.org/InteractiveHtmlBomDemo/)
 
-## Installation and Usage
+Download this fork using **Code > Download ZIP**.
 
-See [project wiki](https://github.com/openscopeproject/InteractiveHtmlBom/wiki/Installation) for instructions.
+Follow the [manual installation instructions](https://github.com/openscopeproject/InteractiveHtmlBom/wiki/Installation#method-2-by-copying-the-plugin-folder), using the `InteractiveHtmlBom` folder from this fork.
+
+Back up your existing installation and avoid keeping two active copies.
+Restart PCB Editor and generate a new BOM.
+
+Installing the official version through KiCad's Plugin and Content Manager does not include this fork's additions.
 
 ## License and credits
 
