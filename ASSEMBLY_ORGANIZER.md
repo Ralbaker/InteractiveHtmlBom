@@ -79,31 +79,17 @@ Check them again after regenerating a BOM with different groups or ordering.
 
 ## Photos And Screenshots
 
-### Printed Component Tray
+## Component Tray
 
-> **Photo placeholder:** add a photo of the printed tray, preferably with components and its labels visible.
+![Component tray model](docs/images/KiTrayiBOM3.jpg)
 
-<!-- Replace the placeholder above with this image after uploading the file:
-![Printed component tray](docs/images/tray-photo.jpg)
--->
+## Compact Organizer
 
-### Compact Grid And PCB View
+![Compact organizer](docs/images/KiTrayiBOM1.jpg)
 
-> **Screenshot placeholder:** show the BOM table, compact grid and PCB with the same component group highlighted.
+## Large Organizer
 
-<!-- ![Compact organizer grid and PCB highlighting](docs/images/compact-grid.png) -->
-
-### Large Organizer View
-
-> **Screenshot placeholder:** show the full-window grid with values, footprints and quantities.
-
-<!-- ![Large organizer grid](docs/images/large-grid.png) -->
-
-### Accent Settings
-
-> **Screenshot placeholder:** show the Accent color selector and a selected non-green theme.
-
-<!-- ![Accent color settings](docs/images/accent-settings.png) -->
+![Large organizer](docs/images/KiTrayiBOM2.jpg)
 
 Only publish screenshots of boards and data you have permission to share.
 The [image-folder notes](docs/images/README.md) list the expected filenames.
