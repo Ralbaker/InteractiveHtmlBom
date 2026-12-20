@@ -21,7 +21,7 @@ replaced with the author's preferred public name or handle.
 
 > **Photo placeholder:** add a photo of the printed component tray.
 
-<!-- ![Printed tray](../../docs/images/tray-photo.jpg) -->
+![Component tray model](../../docs/images/KiTrayiBOM3.jpg)
 
 This model is provided as-is, with the warranty disclaimer in its license.
 
