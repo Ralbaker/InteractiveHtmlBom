@@ -188,6 +188,8 @@ def generate_bom(pcb_footprints, config):
 
     # sort table by reference prefix and quantity
     def row_sort_key(element):
+        if config.sort_by_reference:
+            return alphanum_key(element[0][0])
         prefix = re.findall('^[^0-9]*', element[0][0])[0]
         if prefix in config.component_sort_order:
             ref_ord = config.component_sort_order.index(prefix)
@@ -195,7 +197,7 @@ def generate_bom(pcb_footprints, config):
             ref_ord = config.component_sort_order.index('~')
         return ref_ord, -len(element), alphanum_key(element[0][0])
 
-    if '~' not in config.component_sort_order:
+    if not config.sort_by_reference and '~' not in config.component_sort_order:
         config.component_sort_order.append('~')
 
     bom_table = sorted(bom_table, key=row_sort_key)
@@ -214,7 +216,9 @@ def generate_bom(pcb_footprints, config):
             if filtered_refs:
                 filtered_table.append(filtered_refs)
 
-        result[layer] = sorted(filtered_table, key=row_sort_key)
+        # Keep the combined BOM's row order when filtering by board side.
+        result[layer] = (filtered_table if config.sort_by_reference else
+                         sorted(filtered_table, key=row_sort_key))
 
     return result
 

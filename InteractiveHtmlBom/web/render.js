@@ -595,6 +595,7 @@ function drawHighlightsOnLayer(canvasdict, clear = true) {
 function drawHighlights() {
   drawHighlightsOnLayer(allcanvas.front);
   drawHighlightsOnLayer(allcanvas.back);
+  updatePositionGrid();
 }
 
 function drawBackground(canvasdict, clear = true) {
@@ -851,6 +852,7 @@ function bboxHitScan(layer, x, y) {
 }
 
 function handlePointerDown(e, layerdict) {
+  cancelFootprintHover(layerdict);
   if (e.button != 0 && e.button != 1) {
     return;
   }
@@ -871,15 +873,10 @@ function handlePointerDown(e, layerdict) {
   };
 }
 
-function handleMouseClick(e, layerdict) {
-  if (!e.hasOwnProperty("offsetX")) {
-    // The polyfill doesn't set this properly
-    e.offsetX = e.pageX - e.currentTarget.offsetLeft;
-    e.offsetY = e.pageY - e.currentTarget.offsetTop;
-  }
-
-  var x = e.offsetX;
-  var y = e.offsetY;
+function pointerBoardPosition(e, layerdict) {
+  var rect = e.currentTarget.getBoundingClientRect();
+  var x = e.clientX - rect.left;
+  var y = e.clientY - rect.top;
   var t = layerdict.transform;
   var flip = layerdict.layer === "B";
   if (flip) {
@@ -888,7 +885,33 @@ function handleMouseClick(e, layerdict) {
     x = (devicePixelRatio * x / t.zoom - t.panx - t.x) / t.s;
   }
   y = (devicePixelRatio * y / t.zoom - t.y - t.pany) / t.s;
-  var v = rotateVector([x, y], -settings.boardRotation + (flip && settings.offsetBackRotation ? - 180 : 0));
+  return rotateVector([x, y], -settings.boardRotation + (flip && settings.offsetBackRotation ? - 180 : 0));
+}
+
+function cancelFootprintHover(layerdict) {
+  if (layerdict.hoverFrame !== undefined) {
+    cancelAnimationFrame(layerdict.hoverFrame);
+    delete layerdict.hoverFrame;
+  }
+  clearFootprintHover();
+}
+
+function handleFootprintHover(e, layerdict) {
+  if (e.pointerType !== "mouse" || e.buttons ||
+      Object.keys(layerdict.pointerStates).length) {
+    cancelFootprintHover(layerdict);
+    return;
+  }
+  layerdict.hoverPosition = pointerBoardPosition(e, layerdict);
+  if (layerdict.hoverFrame !== undefined) return;
+  layerdict.hoverFrame = requestAnimationFrame(() => {
+    delete layerdict.hoverFrame;
+    footprintsHovered(bboxHitScan(layerdict.layer, ...layerdict.hoverPosition));
+  });
+}
+
+function handleMouseClick(e, layerdict) {
+  var v = pointerBoardPosition(e, layerdict);
   if ("nets" in pcbdata) {
     var net = netHitScan(layerdict.layer, ...v);
     if (net !== highlightedNet) {
@@ -904,6 +927,9 @@ function handleMouseClick(e, layerdict) {
 }
 
 function handlePointerLeave(e, layerdict) {
+  if (e.type === "pointerout" && e.relatedTarget &&
+      e.currentTarget.contains(e.relatedTarget)) return;
+  cancelFootprintHover(layerdict);
   e.preventDefault();
   e.stopPropagation();
 
@@ -968,6 +994,7 @@ function handlePointerUp(e, layerdict) {
 
 function handlePointerMove(e, layerdict) {
   if (!layerdict.pointerStates.hasOwnProperty(e.pointerId)) {
+    handleFootprintHover(e, layerdict);
     return;
   }
   e.preventDefault();
@@ -1017,6 +1044,7 @@ function handlePointerMove(e, layerdict) {
 }
 
 function handleMouseWheel(e, layerdict) {
+  cancelFootprintHover(layerdict);
   e.preventDefault();
   e.stopPropagation();
   var t = layerdict.transform;

@@ -67,6 +67,7 @@ class Config:
     bom_dest_dir = 'bom'  # This is relative to pcb file directory
     bom_name_format = 'ibom'
     component_sort_order = default_sort_order
+    sort_by_reference = False
     component_blacklist = []
     blacklist_virtual = True
     blacklist_empty_val = False
@@ -142,6 +143,8 @@ class Config:
         self.component_sort_order = self._split(f.Read(
             'component_sort_order',
             ','.join(self.component_sort_order)))
+        self.sort_by_reference = f.ReadBool(
+            'sort_by_reference', self.sort_by_reference)
         self.component_blacklist = self._split(f.Read(
             'component_blacklist',
             ','.join(self.component_blacklist)))
@@ -206,6 +209,7 @@ class Config:
         f.Write('bom_name_format', self.bom_name_format)
         f.Write('component_sort_order',
                 ','.join(self.component_sort_order))
+        f.WriteBool('sort_by_reference', self.sort_by_reference)
         f.Write('component_blacklist',
                 ','.join(self.component_blacklist))
         f.WriteBool('blacklist_virtual', self.blacklist_virtual)
@@ -251,6 +255,7 @@ class Config:
         self.bom_dest_dir = dlg.general.bomDirPicker.Path
         self.bom_name_format = dlg.general.fileNameFormatTextControl.Value
         self.component_sort_order = dlg.general.componentSortOrderBox.GetItems()
+        self.sort_by_reference = dlg.general.referenceOrderCheckbox.IsChecked()
         self.component_blacklist = dlg.general.blacklistBox.GetItems()
         self.blacklist_virtual = \
             dlg.general.blacklistVirtualCheckbox.IsChecked()
@@ -309,6 +314,8 @@ class Config:
                 self.netlist_initial_directory, self.bom_dest_dir)
         dlg.general.fileNameFormatTextControl.Value = self.bom_name_format
         dlg.general.componentSortOrderBox.SetItems(self.component_sort_order)
+        dlg.general.referenceOrderCheckbox.Value = self.sort_by_reference
+        dlg.general.UpdateSortOrderControls()
         dlg.general.blacklistBox.SetItems(self.component_blacklist)
         dlg.general.blacklistVirtualCheckbox.Value = self.blacklist_virtual
         dlg.general.blacklistEmptyValCheckbox.Value = self.blacklist_empty_val
@@ -457,6 +464,12 @@ class Config:
                             help='Default sort order for components. '
                                  'Must contain "~" once.',
                             default=','.join(cls.component_sort_order))
+        parser.add_argument('--sort-by-reference', action='store_true',
+                            help='Order BOM rows by their first reference, '
+                                 'instead of prefix priority and quantity.')
+        parser.add_argument('--no-sort-by-reference', dest='sort_by_reference',
+                            action='store_false', default=False,
+                            help='Use the standard prefix/quantity ordering.')
         parser.add_argument('--blacklist',
                             default=','.join(cls.component_blacklist),
                             help='List of comma separated blacklisted '
@@ -592,6 +605,7 @@ class Config:
             ('general', 'bom_dest_dir', 'dest_dir', 'str'),
             ('general', 'bom_name_format', 'name_format', 'str'),
             ('general', 'component_sort_order', 'sort_order', 'str'),
+            ('general', 'sort_by_reference', 'sort_by_reference', 'bool'),
             ('general', 'component_blacklist', 'blacklist', 'str'),
             ('general', 'blacklist_virtual', 'no_blacklist_virtual', 'not'),
             ('general', 'blacklist_empty_val', 'blacklist_empty_val',
@@ -664,6 +678,7 @@ class Config:
         self.bom_dest_dir = args.dest_dir
         self.bom_name_format = args.name_format
         self.component_sort_order = self._split(args.sort_order)
+        self.sort_by_reference = args.sort_by_reference
         self.component_blacklist = self._split(args.blacklist)
         self.blacklist_virtual = not args.no_blacklist_virtual
         self.blacklist_empty_val = args.blacklist_empty_val

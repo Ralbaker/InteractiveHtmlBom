@@ -59,7 +59,7 @@ function setBomHandlers() {
     if (settings.bommode === "ungrouped")
       hiddenColumns.push("Quantity");
     // If no checkbox fields can be found, we consider them hidden
-    if (settings.checkboxes.length == 0)
+    if (getVisibleBomCheckboxes().length == 0)
       hiddenColumns.push("checkboxes");
 
     // Get table headers and group them into checkboxes, extrafields and normal headers

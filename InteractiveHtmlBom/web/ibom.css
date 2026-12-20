@@ -58,13 +58,13 @@ button {
 }
 
 button.depressed {
-  background-color: #0a0;
+  background-color: var(--accent-button-light, #0a0);
   color: white;
 }
 
 .dark button.depressed {
   /* This will be inverted */
-  background-color: #b3b;
+  background-color: var(--accent-button-dark-inverted, #b3b);
 }
 
 button:focus {
@@ -250,11 +250,11 @@ canvas:active {
 }
 
 .bom tr.highlighted:nth-child(n) {
-  background-color: #cfc;
+  background-color: var(--accent-soft-light, #cfc);
 }
 
 .dark .bom tr.highlighted:nth-child(n) {
-  background-color: #226022;
+  background-color: var(--accent-soft-dark, #226022);
 }
 
 .bom tr:nth-child(even) {
@@ -266,11 +266,11 @@ canvas:active {
 }
 
 .bom tr.checked {
-  color: #1cb53d;
+  color: var(--accent-checked-light, #1cb53d);
 }
 
 .dark .bom tr.checked {
-  color: #2cce54;
+  color: var(--accent-checked-dark, #2cce54);
 }
 
 .bom tr {
@@ -279,6 +279,14 @@ canvas:active {
 
 .bom .numCol {
   width: 30px;
+}
+
+.bom .position {
+  width: 65px;
+}
+
+.bom td.position {
+  white-space: nowrap;
 }
 
 .bom .value {
@@ -530,13 +538,13 @@ mark.highlight {
 }
 
 .savebtn:active {
-  background-color: #0a0;
+  background-color: var(--accent-button-light, #0a0);
   color: white;
 }
 
 .dark .savebtn:active {
   /* This will be inverted */
-  background-color: #b3b;
+  background-color: var(--accent-button-dark-inverted, #b3b);
 }
 
 .stats {
@@ -571,7 +579,56 @@ mark.highlight {
 }
 
 #checkbox-stats .bar {
-  background-color: rgba(28, 251, 0, 0.6);
+  background-color: var(--accent-bar-light, rgba(28, 251, 0, 0.6));
+}
+
+.dark #checkbox-stats .bar {
+  background-color: var(--accent-bar-dark, rgba(28, 251, 0, 0.6));
+}
+
+.menu-label.accent-setting,
+.accent-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.accent-swatch {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  border: 1px solid #888;
+  background: var(--accent-solid-light, #0a0);
+}
+
+.dark .accent-swatch {
+  background: var(--accent-solid-dark, #4c4);
+}
+
+#accentColor {
+  min-width: 100px;
+  padding: 4px 6px;
+  border: 1px solid #888;
+  border-radius: 3px;
+  background: #eee;
+  color: #222;
+  font: inherit;
+}
+
+.dark #accentColor {
+  background: #222;
+  color: #eee;
+}
+
+.topmostdiv input[type="checkbox"],
+.topmostdiv input[type="radio"] {
+  accent-color: var(--accent-input-light, auto);
+}
+
+.dark.topmostdiv input[type="checkbox"],
+.dark.topmostdiv input[type="radio"] {
+  accent-color: var(--accent-input-dark, auto);
 }
 
 .menu {
@@ -784,20 +841,20 @@ mark.highlight {
   width: 15px;
   height: 15px;
   border-radius: 50%;
-  background: #0a0;
+  background: var(--accent-slider-light, #0a0);
   cursor: pointer;
   margin-top: -4px;
 }
 
 .dark .slider::-webkit-slider-thumb {
-  background: #3d3;
+  background: var(--accent-slider-dark, #3d3);
 }
 
 .slider::-moz-range-thumb {
   width: 15px;
   height: 15px;
   border-radius: 50%;
-  background: #0a0;
+  background: var(--accent-slider-light, #0a0);
   cursor: pointer;
 }
 
@@ -808,7 +865,7 @@ mark.highlight {
 }
 
 .dark .slider::-moz-range-thumb {
-  background: #3d3;
+  background: var(--accent-slider-dark, #3d3);
 }
 
 .slider::-ms-track {
@@ -837,7 +894,7 @@ mark.highlight {
   width: 15px;
   height: 15px;
   border-radius: 50%;
-  background: #0a0;
+  background: var(--accent-slider-light, #0a0);
   cursor: pointer;
   margin: 0;
 }
@@ -859,6 +916,247 @@ a {
 #frontcanvas,
 #backcanvas {
   touch-action: none;
+}
+
+#canvasdiv {
+  position: relative;
+  overflow: clip;
+}
+
+#bomdiv {
+  position: relative;
+  overflow: clip;
+  min-height: 0;
+}
+
+#bomscroll {
+  box-sizing: border-box;
+  height: 100%;
+  overflow: auto;
+  scroll-padding-bottom: var(--position-grid-clearance, 0px);
+}
+
+#position-grid-clearance {
+  clear: both;
+  height: var(--position-grid-clearance, 0px);
+  pointer-events: none;
+}
+
+#position-grid {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  z-index: 4;
+  box-sizing: border-box;
+  width: 252px;
+  max-width: calc(100% - 16px);
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  grid-auto-rows: 22px;
+  gap: 2px;
+  padding: 6px;
+  border: 1px solid #888;
+  border-radius: 4px;
+  background: #fff;
+}
+
+#position-grid[hidden] {
+  display: none;
+}
+
+#position-grid .position-cell {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--accent-idle-border-light, #aeb8b2);
+  border-radius: 2px;
+  background: var(--accent-idle-bg-light, #f0f3f1);
+  color: var(--accent-idle-text-light, #23322a);
+  font: 11px/1 Consolas, "DejaVu Sans Mono", Monaco, monospace;
+  text-align: center;
+  letter-spacing: 0;
+  cursor: pointer;
+}
+
+#position-grid .position-cell:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+#position-grid:not(.large) .position-value,
+#position-grid:not(.large) .position-footprint,
+#position-grid:not(.large) .position-quantity {
+  display: none;
+}
+
+.grid-mode-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  vertical-align: middle;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.grid-mode-button[data-grid-mode="hidden"] svg {
+  opacity: 0.5;
+}
+
+.grid-mode-button[data-grid-mode="small"] svg {
+  width: 21px;
+  height: 21px;
+}
+
+#position-grid-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  background: #fff;
+  color: #23322a;
+  font-family: Verdana, sans-serif;
+}
+
+#position-grid-overlay[hidden] {
+  display: none;
+}
+
+.position-grid-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 4px 12px;
+  border-bottom: 1px solid #888;
+}
+
+.position-grid-header h2 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+
+.position-grid-header .button-container {
+  display: flex;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+#position-grid-overlay-body {
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+#position-grid.large {
+  position: static;
+  width: 100%;
+  max-width: none;
+  min-width: 980px;
+  min-height: 100%;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  grid-template-rows: repeat(6, minmax(136px, 1fr));
+  grid-auto-rows: auto;
+  gap: 8px;
+  padding: 12px;
+  border: 0;
+  border-radius: 0;
+}
+
+#position-grid.large .position-cell {
+  flex-direction: column;
+  gap: 8px;
+  height: auto;
+  min-height: 136px;
+  padding: 10px 8px;
+  overflow-wrap: anywhere;
+  line-height: 1.3;
+}
+
+#position-grid.large .position-name {
+  font-size: 16px;
+  font-weight: bold;
+}
+
+#position-grid.large .position-value {
+  font-size: 14px;
+}
+
+#position-grid.large .position-footprint {
+  max-width: 100%;
+  font-size: 11px;
+}
+
+#position-grid.large .position-quantity {
+  font-size: 12px;
+  font-weight: bold;
+}
+
+.dark #position-grid-overlay {
+  background: #252c30;
+  color: #e4eee7;
+}
+
+@media print {
+  #position-grid,
+  #position-grid-overlay {
+    display: none !important;
+  }
+  #bomdiv {
+    overflow: visible;
+  }
+  #bomscroll {
+    height: auto;
+    overflow: visible;
+    scroll-padding-bottom: 0;
+  }
+  #position-grid-clearance {
+    display: none;
+  }
+}
+
+#position-grid .position-cell.highlighted {
+  background: var(--accent-soft-light, #cfc);
+  border-color: var(--accent-border-light, #29733f);
+  color: var(--accent-text-light, #12331c);
+  font-weight: bold;
+}
+
+#position-grid .position-cell:focus-visible {
+  outline: 2px solid var(--accent-focus-light, #0278a4);
+  outline-offset: 1px;
+}
+
+.dark #position-grid {
+  border-color: #777;
+  background: #252c30;
+}
+
+.dark #position-grid .position-cell {
+  border-color: var(--accent-idle-border-dark, #67736b);
+  background: var(--accent-idle-bg-dark, #354139);
+  color: var(--accent-idle-text-dark, #e4eee7);
+}
+
+.dark #position-grid .position-cell.highlighted {
+  border-color: var(--accent-border-dark, #84d69a);
+  background: var(--accent-soft-dark, #226022);
+  color: var(--accent-text-dark, #fff);
+}
+
+.dark #position-grid .position-cell:focus-visible {
+  outline-color: var(--accent-focus-dark, #0278a4);
 }
 
 .placeholder {

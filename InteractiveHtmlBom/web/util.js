@@ -424,6 +424,15 @@ function resetSettings() {
 function overwriteSettings(newSettings) {
   initDone = false;
   Object.assign(settings, newSettings);
+  setAccentColor(newSettings.accentColor || "green");
+  setPositionGridMode(newSettings.positionGridMode || "small");
+  if (!Object.prototype.hasOwnProperty.call(newSettings, "hiddenCheckboxes")) {
+    settings.hiddenCheckboxes = [];
+  }
+  normalizeBomColumnSettings();
+  writeStorage("columnOrder", JSON.stringify(settings.columnOrder));
+  writeStorage("hiddenColumns", JSON.stringify(settings.hiddenColumns));
+  writeStorage("hiddenCheckboxes", JSON.stringify(settings.hiddenCheckboxes));
   writeStorage("bomlayout", settings.bomlayout);
   writeStorage("bommode", settings.bommode);
   writeStorage("canvaslayout", settings.canvaslayout);
@@ -496,6 +505,7 @@ var settings = {
   checkboxes: [],
   checkboxStoredRefs: {},
   darkMode: false,
+  accentColor: "green",
   highlightpin1: "none",
   redrawOnDrag: true,
   boardRotation: 0,
@@ -510,7 +520,22 @@ var settings = {
   renderZones: true,
   columnOrder: [],
   hiddenColumns: [],
+  hiddenCheckboxes: [],
+  positionGridMode: "small",
   netColors: {},
+}
+
+function normalizeBomColumnSettings() {
+  var fields = ["_position", "checkboxes", "References"].concat(config.fields).concat(["Quantity"]);
+  settings.hiddenColumns = (Array.isArray(settings.hiddenColumns) ? settings.hiddenColumns : [])
+    .filter(e => fields.includes(e));
+  settings.hiddenCheckboxes = (Array.isArray(settings.hiddenCheckboxes) ? settings.hiddenCheckboxes : [])
+    .filter(e => settings.checkboxes.includes(e));
+  var order = Array.isArray(settings.columnOrder) ? settings.columnOrder : [];
+  order = order.filter((e, i) => fields.includes(e) && order.indexOf(e) === i);
+  if (!order.includes("_position")) order.unshift("_position");
+  fields.forEach(e => { if (!order.includes(e)) order.push(e); });
+  settings.columnOrder = order;
 }
 
 function initDefaults() {
@@ -582,24 +607,15 @@ function initDefaults() {
   initBooleanSetting("redrawOnDrag", config.redraw_on_drag, "dragCheckbox", setRedrawOnDrag);
   initBooleanSetting("highlightRowOnClick", config.highlight_row_on_click, "highlightRowOnClickCheckbox", setHighlightRowOnClick);
   initBooleanSetting("darkmode", config.dark_mode, "darkmodeCheckbox", setDarkMode);
+  setAccentColor(readStorage("accentColor") || "green");
 
-  var fields = ["checkboxes", "References"].concat(config.fields).concat(["Quantity"]);
-  var hcols = JSON.parse(readStorage("hiddenColumns"));
-  if (hcols === null) {
-    hcols = [];
-  }
-  settings.hiddenColumns = hcols.filter(e => fields.includes(e));
+  settings.hiddenColumns = JSON.parse(readStorage("hiddenColumns"));
+  settings.hiddenCheckboxes = JSON.parse(readStorage("hiddenCheckboxes"));
+  settings.columnOrder = JSON.parse(readStorage("columnOrder"));
+  normalizeBomColumnSettings();
   document.getElementById("reflookup").disabled = settings.hiddenColumns.includes("References");
 
-  var cord = JSON.parse(readStorage("columnOrder"));
-  if (cord === null) {
-    cord = fields;
-  } else {
-    cord = cord.filter(e => fields.includes(e));
-    if (cord.length != fields.length)
-      cord = fields;
-  }
-  settings.columnOrder = cord;
+  setPositionGridMode(readStorage("positionGridMode") || "small");
 
   settings.boardRotation = readStorage("boardRotation");
   if (settings.boardRotation === null) {

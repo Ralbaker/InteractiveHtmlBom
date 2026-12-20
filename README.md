@@ -1,4 +1,17 @@
 # Interactive HTML BOM plugin for KiCad
+
+## Assembly Organizer Extensions
+
+This community fork is based on [InteractiveHtmlBom by qu1ck and contributors](https://github.com/openscopeproject/InteractiveHtmlBom).
+It adds reference-based ordering, two-way hover highlighting, independent
+checkbox-column visibility, stable component positions, an interactive A1-F7
+organizer grid, and six selectable accent colors.
+
+A companion [3D-printable component tray](hardware/component-tray/KiCadIBOM.stl)
+is included under the MIT license. See [the changes and usage guide](ASSEMBLY_ORGANIZER.md)
+for the complete feature summary, testing instructions, and photo/screenshot
+placeholders. These are community additions, not an official upstream release.
+
 ## Supports EasyEDA, Eagle, Fusion360 and Allegro PCB designer
 
 ![icon](https://i.imgur.com/js4kDOn.png)

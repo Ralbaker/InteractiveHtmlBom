@@ -15,6 +15,227 @@ var highlightedFootprints = [];
 var highlightedNet = null;
 var lastClicked;
 var qtyMultiplier = 1;
+var footprintHoverState = null;
+var bomPositionByFootprint = new Map();
+
+const ACCENT_PALETTES = {
+  green: { button: "#00aa00", darkButton: "#44cc44", soft: "#ccffcc", darkSoft: "#226022",
+    border: "#29733f", darkBorder: "#84d69a", text: "#12331c", darkText: "#ffffff",
+    checked: "#1cb53d", darkChecked: "#2cce54" },
+  blue: { button: "#2563eb", darkButton: "#60a5fa", soft: "#dbeafe", darkSoft: "#1e3a5f",
+    border: "#2563eb", darkBorder: "#93c5fd", text: "#1e3a8a", darkText: "#eff6ff",
+    checked: "#1d4ed8", darkChecked: "#93c5fd" },
+  orange: { button: "#c2410c", darkButton: "#fb923c", soft: "#ffedd5", darkSoft: "#63351a",
+    border: "#c2410c", darkBorder: "#fdba74", text: "#7c2d12", darkText: "#fff7ed",
+    checked: "#9a3412", darkChecked: "#fdba74" },
+  purple: { button: "#7c3aed", darkButton: "#c084fc", soft: "#ede9fe", darkSoft: "#493064",
+    border: "#7c3aed", darkBorder: "#d8b4fe", text: "#4c1d95", darkText: "#faf5ff",
+    checked: "#6d28d9", darkChecked: "#d8b4fe" },
+  cyan: { button: "#0e7490", darkButton: "#22d3ee", soft: "#cffafe", darkSoft: "#164e63",
+    border: "#0e7490", darkBorder: "#67e8f9", text: "#164e63", darkText: "#ecfeff",
+    checked: "#155e75", darkChecked: "#67e8f9" },
+  gray: { button: "#475569", darkButton: "#cbd5e1", soft: "#e2e8f0", darkSoft: "#475569",
+    border: "#475569", darkBorder: "#cbd5e1", text: "#1e293b", darkText: "#f8fafc",
+    checked: "#334155", darkChecked: "#e2e8f0" }
+};
+
+function setAccentColor(name) {
+  if (!Object.prototype.hasOwnProperty.call(ACCENT_PALETTES, name)) name = "green";
+  var palette = ACCENT_PALETTES[name];
+  var root = document.getElementById("topmostdiv");
+  // Toolbar icon groups invert their children in dark mode.
+  var inverted = "#" + (0xffffff ^ parseInt(palette.darkButton.slice(1), 16)).toString(16).padStart(6, "0");
+  var variables = {
+    "button-light": palette.button, "button-dark-inverted": inverted,
+    "solid-light": palette.button, "solid-dark": palette.darkButton,
+    "soft-light": palette.soft, "soft-dark": palette.darkSoft,
+    "border-light": palette.border, "border-dark": palette.darkBorder,
+    "text-light": palette.text, "text-dark": palette.darkText,
+    "checked-light": palette.checked, "checked-dark": palette.darkChecked,
+    "slider-light": palette.button, "slider-dark": name === "green" ? "#33dd33" : palette.darkButton,
+    "focus-light": name === "green" ? "#0278a4" : palette.button,
+    "focus-dark": name === "green" ? "#0278a4" : palette.darkButton,
+    "input-light": name === "green" ? "auto" : palette.button,
+    "input-dark": name === "green" ? "auto" : palette.darkButton,
+    "bar-light": name === "green" ? "#1cfb0099" : palette.button + "55",
+    "bar-dark": name === "green" ? "#1cfb0099" : palette.darkButton + "55",
+    "idle-bg-light": name === "green" ? "#f0f3f1" : "#f1f3f5",
+    "idle-bg-dark": name === "green" ? "#354139" : "#323b43",
+    "idle-border-light": name === "green" ? "#aeb8b2" : "#aab2bb",
+    "idle-border-dark": name === "green" ? "#67736b" : "#687681",
+    "idle-text-light": name === "green" ? "#23322a" : "#26313d",
+    "idle-text-dark": name === "green" ? "#e4eee7" : "#e2e8f0"
+  };
+  for (var key of Object.keys(variables)) root.style.setProperty("--accent-" + key, variables[key]);
+  root.dataset.accent = name;
+  settings.accentColor = name;
+  document.getElementById("accentColor").value = name;
+  writeStorage("accentColor", name);
+}
+
+function getVisibleBomCheckboxes() {
+  if (settings.hiddenColumns.includes("checkboxes")) return [];
+  return settings.checkboxes.filter(name => !settings.hiddenCheckboxes.includes(name));
+}
+
+function setShowBomCheckbox(name, value) {
+  if (settings.hiddenColumns.includes("checkboxes")) {
+    settings.hiddenColumns = settings.hiddenColumns.filter(c => c !== "checkboxes");
+    settings.hiddenCheckboxes = settings.checkboxes.slice();
+  }
+  settings.hiddenCheckboxes = settings.hiddenCheckboxes.filter(c => c !== name);
+  if (!value) settings.hiddenCheckboxes.push(name);
+  writeStorage("hiddenColumns", JSON.stringify(settings.hiddenColumns));
+  writeStorage("hiddenCheckboxes", JSON.stringify(settings.hiddenCheckboxes));
+  populateBomTable();
+}
+
+function getBomCheckboxInput(row, name) {
+  return Array.from(row.querySelectorAll("input[data-bom-checkbox]"))
+    .find(input => input.dataset.bomCheckbox === name);
+}
+
+function bomPositionLabel(index) {
+  if (index === undefined) return "";
+  var letters = "";
+  for (var n = Math.floor(index / 7) + 1; n > 0; n = Math.floor((n - 1) / 26)) {
+    letters = String.fromCharCode(65 + (n - 1) % 26) + letters;
+  }
+  return letters + (index % 7 + 1);
+}
+
+function positionGridFootprints(index) {
+  return (pcbdata.bom.both[index] || []).map(ref => ref[1])
+    .filter(i => i in footprintIndexToHandler);
+}
+
+function setPositionGridMode(mode) {
+  if (!["hidden", "small", "large"].includes(mode)) mode = "small";
+  var previous = settings.positionGridMode;
+  if (mode !== previous) clearFootprintHover();
+  settings.positionGridMode = mode;
+  writeStorage("positionGridMode", mode);
+  updatePositionGrid();
+  if (initDone && mode !== previous) {
+    if (!document.getElementById("position-grid-overlay").hidden) {
+      document.getElementById("position-grid-close").focus();
+    } else if (previous === "large") {
+      document.getElementById("position-grid-toggle").focus();
+    }
+  }
+}
+
+function cyclePositionGridMode() {
+  var modes = ["hidden", "small", "large"];
+  setPositionGridMode(modes[(modes.indexOf(settings.positionGridMode) + 1) % modes.length]);
+}
+
+function updatePositionGridClearance() {
+  var pane = document.getElementById("bomdiv");
+  var grid = document.getElementById("position-grid");
+  var small = settings.positionGridMode === "small" && !grid.hidden && grid.parentElement === pane;
+  var clearance = small ? Math.ceil(grid.getBoundingClientRect().height) + 16 : 0;
+  var value = clearance + "px";
+  if (pane.style.getPropertyValue("--position-grid-clearance") !== value) {
+    pane.style.setProperty("--position-grid-clearance", value);
+  }
+}
+
+function updatePositionGridView() {
+  var grid = document.getElementById("position-grid");
+  var overlay = document.getElementById("position-grid-overlay");
+  var mode = settings.positionGridMode;
+  var available = settings.bommode !== "netlist" && settings.bomlayout !== "bom-only";
+  var large = available && mode === "large";
+  var parent = document.getElementById(large ? "position-grid-overlay-body" : "bomdiv");
+  if (grid.parentElement !== parent) parent.appendChild(grid);
+  grid.classList.toggle("large", large);
+  grid.hidden = !available || mode === "hidden";
+  overlay.hidden = !large;
+  updatePositionGridClearance();
+  var next = { hidden: "small", small: "large", large: "hidden" }[mode];
+  document.querySelectorAll("[data-position-grid-toggle]").forEach(button => {
+    button.classList.toggle("depressed", mode !== "hidden");
+    button.dataset.gridMode = mode;
+    button.setAttribute("aria-pressed", String(mode !== "hidden"));
+    button.title = "Position grid: " + mode + ". Switch to " + next;
+  });
+}
+
+function initPositionGrid() {
+  var grid = document.getElementById("position-grid");
+  for (let index = 0; index < 42; index++) {
+    var cell = document.createElement("button");
+    cell.type = "button";
+    cell.className = "position-cell";
+    cell.dataset.positionIndex = index;
+    for (var field of ["name", "value", "footprint", "quantity"]) {
+      var span = document.createElement("span");
+      span.className = "position-" + field;
+      if (field === "name") span.textContent = bomPositionLabel(index);
+      cell.appendChild(span);
+    }
+    cell.onfocus = () => footprintsHovered(positionGridFootprints(index));
+    cell.onblur = clearFootprintHover;
+    cell.onclick = () => {
+      footprintsClicked(positionGridFootprints(index));
+      if (settings.positionGridMode === "large") setPositionGridMode("small");
+    };
+    grid.appendChild(cell);
+  }
+  grid.onpointermove = e => {
+    if (e.pointerType !== "mouse" || e.buttons) return;
+    var cell = e.target.closest(".position-cell");
+    if (!cell || cell.disabled) clearFootprintHover();
+    else footprintsHovered(positionGridFootprints(+cell.dataset.positionIndex));
+  };
+  grid.onpointerleave = clearFootprintHover;
+  grid.onpointercancel = clearFootprintHover;
+  var observer = new ResizeObserver(updatePositionGridClearance);
+  observer.observe(grid);
+  observer.observe(document.getElementById("bomdiv"));
+  document.getElementById("position-grid-overlay").onkeydown = e => {
+    e.stopPropagation();
+    if (e.key === "Escape") {
+      e.preventDefault();
+      setPositionGridMode("small");
+    } else if (e.key === "Tab") {
+      var buttons = Array.from(e.currentTarget.querySelectorAll("button:not(:disabled)"));
+      var first = buttons[0], last = buttons[buttons.length - 1];
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    }
+  };
+}
+
+function updatePositionGrid() {
+  var grid = document.getElementById("position-grid");
+  if (!grid) return;
+  updatePositionGridView();
+  var active = new Set(highlightedFootprints.map(i => bomPositionByFootprint.get(i)));
+  for (var cell of grid.children) {
+    var index = +cell.dataset.positionIndex;
+    var group = pcbdata.bom.both[index] || [];
+    var refs = group.map(ref => ref[0]);
+    var selected = active.has(index);
+    cell.classList.toggle("highlighted", selected);
+    cell.setAttribute("aria-pressed", String(selected));
+    cell.disabled = positionGridFootprints(index).length === 0;
+    cell.title = bomPositionLabel(index) + (refs.length ? ": " + refs.join(", ") : ": unused");
+    cell.setAttribute("aria-label", "Position " + cell.title);
+    for (var field of ["value", "footprint"]) {
+      var fieldIndex = config.fields.indexOf(field === "value" ? "Value" : "Footprint");
+      var values = fieldIndex < 0 ? [] : group.map(ref => pcbdata.bom.fields[ref[1]][fieldIndex]);
+      cell.querySelector(".position-" + field).textContent = [...new Set(values)].join(", ");
+    }
+    cell.querySelector(".position-quantity").textContent = group.length ? "Qty " + group.length * qtyMultiplier : "";
+  }
+}
 
 function dbg(html) {
   dbgdiv.innerHTML = html;
@@ -252,16 +473,19 @@ function createCheckboxHandlers(input, checkbox, references, row) {
 }
 
 function clearHighlightedFootprints() {
+  footprintHoverState = null;
   if (currentHighlightedRowId) {
     document.getElementById(currentHighlightedRowId).classList.remove("highlighted");
     currentHighlightedRowId = null;
     highlightedFootprints = [];
     highlightedNet = null;
   }
+  updatePositionGrid();
 }
 
 function createRowHighlightHandler(rowid, refs, net) {
-  return function () {
+  return function (fromBoardHover) {
+    if (fromBoardHover !== true) footprintHoverState = null;
     if (currentHighlightedRowId) {
       if (currentHighlightedRowId == rowid) {
         return;
@@ -394,26 +618,10 @@ function getSelectedBomList() {
 
 function checkboxSetUnsetAllHandler(checkboxname) {
   return function () {
-    var checkboxnum = 0;
-    while (checkboxnum < settings.checkboxes.length &&
-      settings.checkboxes[checkboxnum].toLowerCase() != checkboxname.toLowerCase()) {
-      checkboxnum++;
-    }
-    if (checkboxnum >= settings.checkboxes.length) {
-      return;
-    }
-    var allset = true;
-    var checkbox;
-    var row;
-    for (row of bombody.childNodes) {
-      checkbox = row.childNodes[checkboxnum + 1].childNodes[0];
-      if (!checkbox.checked || checkbox.indeterminate) {
-        allset = false;
-        break;
-      }
-    }
-    for (row of bombody.childNodes) {
-      checkbox = row.childNodes[checkboxnum + 1].childNodes[0];
+    var inputs = Array.from(bombody.children)
+      .map(row => getBomCheckboxInput(row, checkboxname)).filter(Boolean);
+    var allset = inputs.every(input => input.checked && !input.indeterminate);
+    for (var checkbox of inputs) {
       checkbox.checked = !allset;
       checkbox.indeterminate = false;
       checkbox.onchange();
@@ -480,6 +688,10 @@ function createColumnHeader(name, cls, comparator, is_checkbox = false) {
 }
 
 function populateBomHeader(placeHolderColumn = null, placeHolderElements = null) {
+  bomPositionByFootprint.clear();
+  pcbdata.bom.both.forEach((group, index) => {
+    group.forEach(ref => bomPositionByFootprint.set(ref[1], index));
+  });
   while (bomhead.firstChild) {
     bomhead.removeChild(bomhead.firstChild);
   }
@@ -503,6 +715,22 @@ function populateBomHeader(placeHolderColumn = null, placeHolderElements = null)
     if (typeof column !== "string")
       return;
 
+    if (column === "checkboxes") {
+      settings.checkboxes.forEach(name => {
+        var label = document.createElement("label");
+        label.classList.add("menu-label");
+        var input = document.createElement("input");
+        input.classList.add("visibility_checkbox");
+        input.type = "checkbox";
+        input.checked = getVisibleBomCheckboxes().includes(name);
+        input.onchange = e => setShowBomCheckbox(name, e.target.checked);
+        label.appendChild(input);
+        label.append(name);
+        viscontent.appendChild(label);
+      });
+      return;
+    }
+
     // Skip empty columns
     if (column === "checkboxes" && settings.checkboxes.length == 0)
       return;
@@ -522,12 +750,12 @@ function populateBomHeader(placeHolderColumn = null, placeHolderElements = null)
 
     label.appendChild(input);
     if (column.length > 0)
-      label.append(column[0].toUpperCase() + column.slice(1));
+      label.append(column === "_position" ? "Position" : column[0].toUpperCase() + column.slice(1));
 
     viscontent.appendChild(label);
   });
 
-  viscontent.childNodes[0].classList.add("menu-label-top");
+  if (viscontent.firstChild) viscontent.firstChild.classList.add("menu-label-top");
 
   vismenu.appendChild(visbutton);
   if (settings.bommode != "netlist") {
@@ -588,18 +816,24 @@ function populateBomHeader(placeHolderColumn = null, placeHolderElements = null)
       if (column === placeHolderColumn) {
         var n = 1;
         if (column === "checkboxes")
-          n = settings.checkboxes.length;
+          n = getVisibleBomCheckboxes().length;
         for (i = 0; i < n; i++) {
           td = placeHolderElements.shift();
           tr.appendChild(td);
         }
         return;
       } else if (column === "checkboxes") {
-        for (var checkbox of settings.checkboxes) {
+        for (var checkbox of getVisibleBomCheckboxes()) {
           th = createColumnHeader(
             checkbox, "bom-checkbox", checkboxCompareClosure(checkbox), true);
           tr.appendChild(th);
         }
+      } else if (column === "_position") {
+        var positionHeader = createColumnHeader("Position", "position", (a, b) => {
+          return bomPositionByFootprint.get(a[0][1]) - bomPositionByFootprint.get(b[0][1]);
+        });
+        positionHeader.setAttribute("col_name", "_position");
+        tr.appendChild(positionHeader);
       } else if (column === "References") {
         tr.appendChild(createColumnHeader("References", "references", (a, b) => {
           var i = 0;
@@ -638,6 +872,7 @@ function populateBomHeader(placeHolderColumn = null, placeHolderElements = null)
 }
 
 function populateBomBody(placeholderColumn = null, placeHolderElements = null) {
+  footprintHoverState = null;
   const urlRegex = /^(https?:\/\/[^\s\/$.?#][^\s]*|file:\/\/([a-zA-Z]:|\/)[^\x00]+)$/;
   while (bom.firstChild) {
     bom.removeChild(bom.firstChild);
@@ -693,33 +928,39 @@ function populateBomBody(placeholderColumn = null, placeHolderElements = null) {
       } else {
         references = bomentry;
       }
+      if (settings.markWhenChecked && getCheckboxState(settings.markWhenChecked, references) === "checked") {
+        tr.classList.add("checked");
+      }
       // Filter hidden columns
       var columns = settings.columnOrder.filter(e => !settings.hiddenColumns.includes(e));
       columns.forEach((column) => {
         if (column === placeholderColumn) {
           var n = 1;
           if (column === "checkboxes")
-            n = settings.checkboxes.length;
+            n = getVisibleBomCheckboxes().length;
           for (i = 0; i < n; i++) {
             td = placeHolderElements.shift();
             tr.appendChild(td);
           }
           return;
         } else if (column === "checkboxes") {
-          for (var checkbox of settings.checkboxes) {
+          for (var checkbox of getVisibleBomCheckboxes()) {
             if (checkbox) {
               td = document.createElement("TD");
               var input = document.createElement("input");
               input.type = "checkbox";
+              input.dataset.bomCheckbox = checkbox;
               [input.onchange, td.ontouchstart, td.ontouchend] = createCheckboxHandlers(input, checkbox, references, tr);
               setBomCheckboxState(checkbox, input, references);
-              if (input.checked && settings.markWhenChecked == checkbox) {
-                tr.classList.add("checked");
-              }
               td.appendChild(input);
               tr.appendChild(td);
             }
           }
+        } else if (column === "_position") {
+          td = document.createElement("TD");
+          td.classList.add("position");
+          td.textContent = bomPositionLabel(bomPositionByFootprint.get(references[0][1]));
+          tr.appendChild(td);
         } else if (column === "References") {
           td = document.createElement("TD");
           td.innerHTML = highlightFilter(references.map(r => r[0]).join(", "));
@@ -775,6 +1016,7 @@ function populateBomBody(placeholderColumn = null, placeHolderElements = null) {
       first = false;
     }
   }
+  updatePositionGrid();
   EventHandler.emitEvent(
     IBOM_EVENT_TYPES.BOM_BODY_CHANGE_EVENT, {
     filter: filter,
@@ -849,7 +1091,63 @@ function populateBomTable() {
   resizableGrid(bomhead);
 }
 
+function clearFootprintHover() {
+  var hover = footprintHoverState;
+  footprintHoverState = null;
+  if (!hover || currentHighlightedRowId !== hover.rowid) return;
+  var row = document.getElementById(currentHighlightedRowId);
+  if (row) row.classList.remove("highlighted");
+  currentHighlightedRowId = hover.previousRow;
+  row = document.getElementById(currentHighlightedRowId);
+  if (row) row.classList.add("highlighted");
+  else currentHighlightedRowId = null;
+  highlightedFootprints = hover.previousFootprints;
+  highlightedNet = hover.previousNet;
+  drawHighlights();
+  EventHandler.emitEvent(IBOM_EVENT_TYPES.HIGHLIGHT_EVENT, {
+    rowid: currentHighlightedRowId,
+    refs: highlightedFootprints.map(i => [pcbdata.footprints[i].ref, i]),
+    net: highlightedNet
+  });
+}
+
+function footprintsHovered(footprintIndexes) {
+  if (settings.bommode === "netlist") {
+    clearFootprintHover();
+    return;
+  }
+  // Prefer a small footprint inside a larger overlapping bounding box.
+  var candidates = footprintIndexes.filter(i => i in footprintIndexToHandler);
+  candidates.sort((a, b) => {
+    var sa = pcbdata.footprints[a].bbox.size;
+    var sb = pcbdata.footprints[b].bbox.size;
+    return Math.abs(sa[0] * sa[1]) - Math.abs(sb[0] * sb[1]) || a - b;
+  });
+  if (!candidates.length) {
+    clearFootprintHover();
+    return;
+  }
+  var handler = footprintIndexToHandler[candidates[0]];
+  if (!footprintHoverState) {
+    footprintHoverState = {
+      previousRow: currentHighlightedRowId,
+      previousFootprints: highlightedFootprints.slice(),
+      previousNet: highlightedNet,
+      rowid: null
+    };
+  }
+  var previousRow = currentHighlightedRowId;
+  handler(true);
+  footprintHoverState.rowid = currentHighlightedRowId;
+  if (currentHighlightedRowId !== previousRow) {
+    document.getElementById(currentHighlightedRowId).scrollIntoView({
+      block: "nearest", inline: "nearest"
+    });
+  }
+}
+
 function footprintsClicked(footprintIndexes) {
+  footprintHoverState = null;
   var lastClickedIndex = footprintIndexes.indexOf(lastClicked);
   for (var i = 1; i <= footprintIndexes.length; i++) {
     var refIndex = footprintIndexes[(lastClickedIndex + i) % footprintIndexes.length];
@@ -1111,12 +1409,12 @@ function focusRefLookupField() {
 }
 
 function toggleBomCheckbox(bomrowid, checkboxnum) {
-  if (!bomrowid || checkboxnum > settings.checkboxes.length) {
+  if (!bomrowid || checkboxnum < 1 || checkboxnum > settings.checkboxes.length) {
     return;
   }
   var bomrow = document.getElementById(bomrowid);
-  var childNum = checkboxnum + settings.columnOrder.indexOf("checkboxes");
-  var checkbox = bomrow.childNodes[childNum].childNodes[0];
+  var checkbox = getBomCheckboxInput(bomrow, settings.checkboxes[checkboxnum - 1]);
+  if (!checkbox) return;
   checkbox.checked = !checkbox.checked;
   checkbox.indeterminate = false;
   checkbox.onchange();
@@ -1132,8 +1430,8 @@ function checkBomCheckbox(bomrowid, checkboxname) {
     return;
   }
   var bomrow = document.getElementById(bomrowid);
-  var childNum = checkboxnum + 1 + settings.columnOrder.indexOf("checkboxes");
-  var checkbox = bomrow.childNodes[childNum].childNodes[0];
+  var checkbox = getBomCheckboxInput(bomrow, settings.checkboxes[checkboxnum]);
+  if (!checkbox) return;
   checkbox.checked = true;
   checkbox.indeterminate = false;
   checkbox.onchange();
@@ -1357,6 +1655,7 @@ window.onload = function (e) {
   bomhead = document.getElementById("bomhead");
   filter = "";
   reflookup = "";
+  initPositionGrid();
   if (!("nets" in pcbdata)) {
     hideNetlistButton();
   }
@@ -1364,6 +1663,10 @@ window.onload = function (e) {
   setBomCheckboxes(document.getElementById("bomCheckboxes").value);
   // Triggers render
   changeBomLayout(settings.bomlayout);
+
+  if (!document.getElementById("position-grid-overlay").hidden) {
+    document.getElementById("position-grid-close").focus();
+  }
 
   // Users may leave fullscreen without touching the checkbox. Uncheck.
   document.addEventListener('fullscreenchange', () => {

@@ -122,6 +122,17 @@ class GeneralSettingsPanel(dialog_base.GeneralSettingsPanelBase):
 
         self.file_name_format_hint = file_name_format_hint
 
+        self.referenceOrderCheckbox = wx.CheckBox(
+            self, label="Order rows by first reference (KiCad BOM)")
+        self.referenceOrderCheckbox.SetToolTip(
+            "Uses natural reference order, for example C1, C3, C10. "
+            "Group quantity and the prefix priority below are ignored.")
+        self.GetSizer().Insert(
+            2, self.referenceOrderCheckbox, 0,
+            wx.LEFT | wx.RIGHT | wx.TOP | wx.BOTTOM | wx.EXPAND, 10)
+        self.referenceOrderCheckbox.Bind(
+            wx.EVT_CHECKBOX, self.OnReferenceOrderChanged)
+
         bmp_arrow_up = get_btn_bitmap("btn-arrow-up.png")
         bmp_arrow_down = get_btn_bitmap("btn-arrow-down.png")
         bmp_plus = get_btn_bitmap("btn-plus.png")
@@ -139,6 +150,16 @@ class GeneralSettingsPanel(dialog_base.GeneralSettingsPanelBase):
         self.Layout()
 
     # Handlers for GeneralSettingsPanelBase events.
+    def UpdateSortOrderControls(self):
+        enabled = not self.referenceOrderCheckbox.IsChecked()
+        for control in (self.componentSortOrderBox, self.m_btnSortUp,
+                        self.m_btnSortDown, self.m_btnSortAdd,
+                        self.m_btnSortRemove):
+            control.Enable(enabled)
+
+    def OnReferenceOrderChanged(self, event):
+        self.UpdateSortOrderControls()
+
     def OnComponentSortOrderUp(self, event):
         selection = self.componentSortOrderBox.Selection
         if selection != wx.NOT_FOUND and selection > 0:

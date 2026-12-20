@@ -85,6 +85,20 @@
             <input id="fullscreenCheckbox" type="checkbox" onchange="setFullscreen(this.checked)">
             Full Screen
           </label>
+          <label class="menu-label accent-setting" for="accentColor">
+            <span>Accent color</span>
+            <span class="accent-controls">
+              <span class="accent-swatch" aria-hidden="true"></span>
+              <select id="accentColor" onchange="setAccentColor(this.value)">
+                <option value="green">Green</option>
+                <option value="blue">Blue</option>
+                <option value="orange">Orange</option>
+                <option value="purple">Purple</option>
+                <option value="cyan">Cyan</option>
+                <option value="gray">Gray</option>
+              </select>
+            </span>
+          </label>
           <label class="menu-label" style="width: calc(50% - 18px)">
             <input id="fabricationCheckbox" type="checkbox" checked onchange="fabricationVisible(this.checked)">
             Fab layer
@@ -182,6 +196,30 @@
         </button>
         <button id="bl-btn" class="right-most-button" onclick="changeCanvasLayout('B')"
                 title="Back only">B
+        </button>
+      </div>
+      <!-- Lucide grid-3x3 and x icons, https://lucide.dev, ISC License.
+      Copyright (c) 2026 Lucide Icons and Contributors
+      Permission to use, copy, modify, and/or distribute this software for any
+      purpose with or without fee is hereby granted, provided that the above
+      copyright notice and this permission notice appear in all copies.
+      THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+      WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+      MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
+      ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+      WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
+      ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
+      OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+      -->
+      <div class="button-container hideonprint">
+        <button id="position-grid-toggle" class="grid-mode-button" data-position-grid-toggle
+                aria-label="Position grid" aria-controls="position-grid" aria-pressed="true"
+                onclick="cyclePositionGridMode()" title="Position grid: small. Switch to large">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+               stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect width="18" height="18" x="3" y="3" rx="2"/>
+            <path d="M3 9h18M3 15h18M9 3v18M15 3v18"/>
+          </svg>
         </button>
       </div>
       <div class="button-container hideonprint">
@@ -286,6 +324,30 @@
       </div>
     </div>
   </div>
+  <div id="position-grid-overlay" role="dialog" aria-modal="true"
+       aria-labelledby="position-grid-heading" class="hideonprint" hidden>
+    <header class="position-grid-header">
+      <h2 id="position-grid-heading">Component positions</h2>
+      <div class="button-container">
+        <button id="position-grid-overlay-toggle" class="grid-mode-button" data-position-grid-toggle
+                aria-label="Position grid" aria-controls="position-grid" onclick="cyclePositionGridMode()">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+               stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect width="18" height="18" x="3" y="3" rx="2"/>
+            <path d="M3 9h18M3 15h18M9 3v18M15 3v18"/>
+          </svg>
+        </button>
+        <button id="position-grid-close" class="grid-mode-button" onclick="setPositionGridMode('small')"
+                aria-label="Return to small grid" title="Return to small grid">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+               stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <path d="m18 6-12 12M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+    <div id="position-grid-overlay-body"></div>
+  </div>
   <div id="topdivider">
     <div class="hideonprint">
       <div id="toptoggle" onclick="topToggle()">︽</div>
@@ -293,26 +355,30 @@
   </div>
   <div id="bot" class="split" style="flex: 1 1">
     <div id="bomdiv" class="split split-horizontal">
-      <div class="search-row">
-        <input id="reflookup" class="textbox searchbox reflookup hideonprint" type="text" placeholder="Ref lookup"
-               oninput="updateRefLookup(this.value)">
-        <input id="filter" class="textbox searchbox filter hideonprint" type="text" placeholder="Filter"
-               oninput="updateFilter(this.value)">
-        <input id="qty-multiplier" class="textbox searchbox qty-multiplier hideonprint" type="number" min="1" step="1" value="1"
-               autocomplete="off" title="Quantity multiplier (number of boards)"
-               oninput="updateQtyMultiplier(this.value)">
-        <div class="button-container hideonprint" style="margin: 0;">
-          <button id="copy" title="Copy bom table to clipboard"
-               onclick="saveBomTable('clipboard')"></button>
+      <div id="bomscroll">
+        <div class="search-row">
+          <input id="reflookup" class="textbox searchbox reflookup hideonprint" type="text" placeholder="Ref lookup"
+                 oninput="updateRefLookup(this.value)">
+          <input id="filter" class="textbox searchbox filter hideonprint" type="text" placeholder="Filter"
+                 oninput="updateFilter(this.value)">
+          <input id="qty-multiplier" class="textbox searchbox qty-multiplier hideonprint" type="number" min="1" step="1" value="1"
+                 autocomplete="off" title="Quantity multiplier (number of boards)"
+                 oninput="updateQtyMultiplier(this.value)">
+          <div class="button-container hideonprint" style="margin: 0;">
+            <button id="copy" title="Copy bom table to clipboard"
+                 onclick="saveBomTable('clipboard')"></button>
+          </div>
         </div>
+        <div id="dbg"></div>
+        <table class="bom" id="bomtable">
+          <thead id="bomhead">
+          </thead>
+          <tbody id="bombody">
+          </tbody>
+        </table>
+        <div id="position-grid-clearance" aria-hidden="true"></div>
       </div>
-      <div id="dbg"></div>
-      <table class="bom" id="bomtable">
-        <thead id="bomhead">
-        </thead>
-        <tbody id="bombody">
-        </tbody>
-      </table>
+      <div id="position-grid" class="hideonprint" role="group" aria-label="BOM positions A1 through F7"></div>
     </div>
     <div id="canvasdiv" class="split split-horizontal">
       <div id="frontcanvas" class="split" touch-action="none" style="overflow: hidden">
