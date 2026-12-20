@@ -16,3 +16,8 @@ dist/
 *.kicad_prl
 *.kicad_pro
 *-backups
+
+node_modules/
+.assembly-demo/
+playwright-report/
+test-results/
