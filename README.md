@@ -16,6 +16,15 @@ See [KiCad 11 notes](KICAD11.md) for manual installation and test details.
 This branch uses [mikelemo's experimental IPC implementation](https://github.com/openscopeproject/InteractiveHtmlBom/pull/555).
 The export path was tested with KiCad 11.0.0-rc1 in headless mode.
 
+## KiCad 11 Experimental Support
+
+An experimental version using the new KiCad IPC API is available.
+
+- [Download the KiCad 11 plugin](https://github.com/Ralbaker/InteractiveHtmlBom/releases)
+- [KiCad 11 source and installation instructions](https://github.com/Ralbaker/InteractiveHtmlBom/tree/kicad-11)
+
+The master branch remains compatible with KiCad 10.
+
 ## Assembly Organizer Extensions
 
 This community fork is based on [InteractiveHtmlBom by qu1ck and contributors](https://github.com/openscopeproject/InteractiveHtmlBom).
