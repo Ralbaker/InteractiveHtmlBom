@@ -109,6 +109,37 @@ function positionGridFootprints(index) {
     .filter(i => i in footprintIndexToHandler);
 }
 
+function trayGroupKey(index) {
+  var group = pcbdata.bom.both[index] || [];
+  if (!group.length) return null;
+  var valueIndex = config.fields.indexOf("Value");
+  var footprintIndex = config.fields.indexOf("Footprint");
+  var parts = group.map(ref => {
+    var fields = pcbdata.bom.fields[ref[1]] || [];
+    return [ref[0], valueIndex < 0 ? "" : fields[valueIndex],
+      footprintIndex < 0 ? "" : fields[footprintIndex]];
+  });
+  parts.sort((a, b) => a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0);
+  return JSON.stringify(parts);
+}
+
+function setSortedTrayGroups(groups) {
+  var valid = new Set(pcbdata.bom.both.map((group, i) => trayGroupKey(i)));
+  settings.sortedTrayGroups = Array.isArray(groups) ?
+    [...new Set(groups.filter(key => typeof key === "string" && valid.has(key)))] : [];
+  writeStorage("sortedTrayGroups", JSON.stringify(settings.sortedTrayGroups));
+}
+
+function toggleTraySorted(index) {
+  var key = trayGroupKey(index);
+  if (key === null) return;
+  var groups = new Set(settings.sortedTrayGroups);
+  if (groups.has(key)) groups.delete(key);
+  else groups.add(key);
+  setSortedTrayGroups([...groups]);
+  updatePositionGrid();
+}
+
 function setPositionGridMode(mode) {
   if (!["hidden", "small", "large"].includes(mode)) mode = "small";
   var previous = settings.positionGridMode;
@@ -173,13 +204,23 @@ function initPositionGrid() {
       var span = document.createElement("span");
       span.className = "position-" + field;
       if (field === "name") span.textContent = bomPositionLabel(index);
-      cell.appendChild(span);
+      if (field === "value") {
+        var partLine = document.createElement("span");
+        partLine.className = "position-part-line";
+        var references = document.createElement("span");
+        references.className = "position-references";
+        partLine.appendChild(references);
+        partLine.appendChild(span);
+        cell.appendChild(partLine);
+      } else {
+        cell.appendChild(span);
+      }
     }
     cell.onfocus = () => footprintsHovered(positionGridFootprints(index));
     cell.onblur = clearFootprintHover;
     cell.onclick = () => {
       footprintsClicked(positionGridFootprints(index));
-      if (settings.positionGridMode === "large") setPositionGridMode("small");
+      if (settings.positionGridMode === "large") toggleTraySorted(index);
     };
     grid.appendChild(cell);
   }
@@ -218,15 +259,25 @@ function updatePositionGrid() {
   if (!grid) return;
   updatePositionGridView();
   var active = new Set(highlightedFootprints.map(i => bomPositionByFootprint.get(i)));
+  var sortedGroups = new Set(settings.sortedTrayGroups);
+  var large = settings.positionGridMode === "large";
   for (var cell of grid.children) {
     var index = +cell.dataset.positionIndex;
     var group = pcbdata.bom.both[index] || [];
     var refs = group.map(ref => ref[0]);
+    var referenceText = refs.join(", ");
+    cell.querySelector(".position-references").textContent = referenceText;
+    cell.querySelector(".position-references").title = referenceText;
     var selected = active.has(index);
+    var sorted = sortedGroups.has(trayGroupKey(index));
     cell.classList.toggle("highlighted", selected);
-    cell.setAttribute("aria-pressed", String(selected));
-    cell.disabled = positionGridFootprints(index).length === 0;
+    cell.classList.toggle("tray-sorted", sorted);
+    cell.setAttribute("aria-pressed", String(large ? sorted : selected));
+    cell.disabled = !group.length || (!large && positionGridFootprints(index).length === 0);
     cell.title = bomPositionLabel(index) + (refs.length ? ": " + refs.join(", ") : ": unused");
+    if (large && group.length) {
+      cell.title += sorted ? "; sorted into tray, click to undo" : "; click to mark sorted into tray";
+    }
     cell.setAttribute("aria-label", "Position " + cell.title);
     for (var field of ["value", "footprint"]) {
       var fieldIndex = config.fields.indexOf(field === "value" ? "Value" : "Footprint");

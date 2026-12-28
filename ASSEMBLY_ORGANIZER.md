@@ -44,15 +44,17 @@ provided by this fork's author and is also distributed under MIT.
 - Extra scrolling space lets the last table row scroll completely above the grid.
 - Automatic highlighting scrolls matching rows clear of the overlay.
 - Table, PCB and grid highlighting work in both directions.
-- Hovering a grid cell is temporary; clicking retains a selection.
-- Unused and filtered-out cells are disabled. Positions beyond F7 do not wrap onto the grid.
+- Hovering a grid cell is temporary; clicking a compact cell retains a selection.
+- Unused cells are disabled. Filtering disables unavailable groups in the compact grid only.
+- Positions beyond F7 do not wrap onto the grid.
 - Available in layouts that also show the PCB; omitted in BOM-only and netlist views.
 
 ### Hidden, Small And Large Views
 
 - A toolbar button cycles **Hidden -> Small -> Large** and remembers the selected mode.
-- Large view fills the window and shows each cell's position, value, footprint and quantity.
-- Clicking a large-view cell selects that group and returns to small view.
+- Large view fills the window and shows each position, references beside the value, footprint and quantity.
+- Click a populated cell to mark it sorted into the tray (dark gray). Click again to undo without closing the grid.
+- Marks are saved locally by group, independently of Sourced and Placed. Unpackaged parts start unmarked.
 - Escape or the close button returns to small view; the overlay's grid button switches to Hidden.
 - Cell labels are centered; keyboard focus stays inside the open overlay.
 - Large view scrolls on smaller screens and is omitted when printing.
@@ -115,23 +117,23 @@ python -B tests/create_assembly_demo.py .assembly-demo
 npm install --no-save --package-lock=false playwright
 npx playwright install chromium
 node tests/test_assembly_viewer.cjs .assembly-demo/assembly-demo.html
+node tests/test_tray_sorting.cjs .assembly-demo/assembly-demo.html
 ```
 
 To use an installed Chrome instead of Playwright's downloaded Chromium, set
 `IBOM_BROWSER_CHANNEL=chrome` in the test environment.
 
-The prepared bundle was checked with KiCad 10's headless Python tests and
-headless Chrome at desktop and narrow/high-DPI viewports. Of 36 unittest cases,
-34 passed and two optional cases were skipped: the `jsonschema` check because
-that package was absent in the KiCad runtime, and the optional external CSV
-comparison. The synthetic browser checks passed at both viewport sizes.
-Manual native-dialog checks, other KiCad versions and physical print validation
-are still to be completed.
+The [KiCad 11 IPC export test](KICAD11.md#verification) used KiCad 11.0.0-rc1
+on Windows. All 43 groups on the test board matched the KiCad 10 export.
+The KiCad 10 regression suite passed 36 tests with two skips. The viewer
+passed desktop and narrow/high-DPI browser checks. The native KiCad 11
+installation and dialog have not been tested yet.
 
 ## Source And Licensing
 
-This upload was merged onto upstream commit
-`e014cadb1be0d5b6e8484423d0fd6defacf10cce`, retaining its fixes and quantity multiplier.
+This build combines upstream commit `8f597930` with mikelemo's
+[experimental IPC backend](https://github.com/openscopeproject/InteractiveHtmlBom/pull/555)
+at `aee86ca` and the assembly organizer.
 The reference-order control is added in the existing hand-written settings panel;
 the generated `dialog_base.py` and its FormBuilder source remain unchanged.
 

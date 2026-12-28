@@ -11,7 +11,7 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 import pcbnew
-from InteractiveHtmlBom.ecad import kicad
+from InteractiveHtmlBom.ecad import kicad_swig as kicad
 
 
 def point(x, y):

@@ -1,0 +1,28 @@
+{
+    "$schema": "https://go.kicad.org/api/schemas/v1",
+    "identifier": "net.gearloose.ibomtray",
+    "name": "Interactive HTML BOM - Assembly Tray",
+    "description": "Generates an interactive HTML page with a BOM table and pcb drawing.",
+    "runtime": {
+        "type": "python",
+        "min_version": "3.11"
+    },
+    "actions": [
+        {
+            "identifier": "generate-bom",
+            "name": "Generate Interactive HTML BOM - Assembly Tray",
+            "description": "Opens the iBOM settings dialog and generates an interactive HTML BOM.",
+            "show-button": true,
+            "scopes": [
+                "pcb"
+            ],
+            "entrypoint": "ipc_entrypoint.py",
+            "icons-light": [
+                "InteractiveHtmlBom/icon.png"
+            ],
+            "icons-dark": [
+                "InteractiveHtmlBom/icon.png"
+            ]
+        }
+    ]
+}

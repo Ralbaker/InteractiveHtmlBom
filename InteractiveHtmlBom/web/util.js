@@ -424,6 +424,7 @@ function resetSettings() {
 function overwriteSettings(newSettings) {
   initDone = false;
   Object.assign(settings, newSettings);
+  setSortedTrayGroups(newSettings.sortedTrayGroups);
   setAccentColor(newSettings.accentColor || "green");
   setPositionGridMode(newSettings.positionGridMode || "small");
   if (!Object.prototype.hasOwnProperty.call(newSettings, "hiddenCheckboxes")) {
@@ -522,6 +523,7 @@ var settings = {
   hiddenColumns: [],
   hiddenCheckboxes: [],
   positionGridMode: "small",
+  sortedTrayGroups: [],
   netColors: {},
 }
 
@@ -615,6 +617,13 @@ function initDefaults() {
   normalizeBomColumnSettings();
   document.getElementById("reflookup").disabled = settings.hiddenColumns.includes("References");
 
+  var sortedTrayGroups;
+  try {
+    sortedTrayGroups = JSON.parse(readStorage("sortedTrayGroups"));
+  } catch (e) {
+    sortedTrayGroups = [];
+  }
+  setSortedTrayGroups(sortedTrayGroups);
   setPositionGridMode(readStorage("positionGridMode") || "small");
 
   settings.boardRotation = readStorage("boardRotation");

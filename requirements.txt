@@ -1,0 +1,6 @@
+# Dependencies for the KiCad IPC plugin runtime.
+# KiCad installs these into a per-plugin virtual environment created
+# with --system-site-packages.
+kicad-python==0.9.3
+# KiCad 11 on Windows does not bundle wx. Linux uses system wx if available.
+wxPython==4.4.0; sys_platform == "win32"

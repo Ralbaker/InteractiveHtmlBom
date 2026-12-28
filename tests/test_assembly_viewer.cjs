@@ -66,6 +66,13 @@ async function run(browser, width, deviceScaleFactor) {
     await page.locator('#position-grid-toggle').click();
     assert(await page.locator('#position-grid-overlay').isVisible());
     assert.equal(await cell(0).locator('.position-value').textContent(), '1k');
+    assert.equal(await cell(0).locator('.position-references').textContent(), 'R1, R2');
+    assert.equal(await cell(2).locator('.position-references').textContent(), 'R4');
+    assert(await cell(0).evaluate(cell => {
+      const refs = cell.querySelector('.position-references').getBoundingClientRect();
+      const value = cell.querySelector('.position-value').getBoundingClientRect();
+      return value.x - refs.right >= 11 && Math.abs(refs.y + refs.height / 2 - value.y - value.height / 2) <= 1;
+    }), 'references and value share one row with a gap');
     assert.equal(await cell(0).locator('.position-footprint').textContent(), 'R_0603_1608Metric');
     assert.equal(await cell(0).locator('.position-quantity').textContent(), 'Qty 6');
     await page.locator('#position-grid-overlay-toggle').click();

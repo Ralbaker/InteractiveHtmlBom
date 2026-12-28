@@ -1,0 +1,25 @@
+{
+    "$schema": "https://go.kicad.org/pcm/schemas/v2",
+    "name": "Interactive HTML BOM - Assembly Tray",
+    "description": "Interactive BOM with reference ordering, bidirectional highlighting and a 42-cell assembly tray.",
+    "description_full": "Experimental KiCad 11 IPC port of the Ralbaker assembly organizer, based on InteractiveHtmlBom and mikelemo's IPC backend. Generates a standalone HTML file. Enable the KiCad API server before use.",
+    "identifier": "net.gearloose.ibomtray",
+    "type": "plugin",
+    "author": {
+        "name": "InteractiveHtmlBom contributors, mikelemo and Ralbaker",
+        "contact": {"web": "https://github.com/Ralbaker/InteractiveHtmlBom"}
+    },
+    "license": "MIT",
+    "resources": {
+        "Upstream": "https://github.com/openscopeproject/InteractiveHtmlBom",
+        "IPC port": "https://github.com/openscopeproject/InteractiveHtmlBom/pull/555"
+    },
+    "versions": [{
+        "version": "2.13.1",
+        "status": "testing",
+        "platforms": ["windows"],
+        "runtime": "ipc",
+        "kicad_version": "11.0",
+        "keep_on_update": ["plugins/InteractiveHtmlBom/config\\.ini$"]
+    }]
+}

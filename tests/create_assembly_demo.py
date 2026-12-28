@@ -37,8 +37,9 @@ def build_demo(destination):
             layer = "B" if group == 1 else "F"
             x = 10 + (group % 7) * 15 + duplicate * 5
             y = 10 + (group // 7) * 10
-            components.append(Component(ref, "%dk" % (group + 1),
-                                        "R_0603_1608Metric", layer, "Normal"))
+            value = "TestPoint" if group == 5 else "%dk" % (group + 1)
+            package = "" if group == 5 else "R_0603_1608Metric"
+            components.append(Component(ref, value, package, layer, "Normal"))
             pads = [{"pos": [x + offset, y], "size": [1, 1.4],
                      "angle": 0, "shape": "rect", "type": "smd",
                      "layers": [layer], "pin1": offset < 0}
